@@ -22,7 +22,7 @@
 
 8.[Python 量化投资实战教程(8) - A股回测“孕线”策略](https://pythondict.com/quant/quant-a-stock-backtrader-harami/) - 2020/09/08
 
-9.[Python 量化投资实战教程(9) - 自定义MySQL数据流](https://pythondict.com/quant/backtrader-custom-mysql-datafeed/) - 2020/11/12
+9.[Python 量化投资实战教程(9) - 自定义MySQL数据流](https://pythondict.com/quant/backtrader-custom-mysql-datafeed/) - 2020/11/12 · [本地运行说明](09.custom_data_source/README.md)
 
 10.[Python 量化投资实战教程(10) - 可转债薅羊毛策略](https://pythondict.com/quant/convert_bond/) - 2021/03/07
 
