@@ -67,11 +67,15 @@ class OfflineBacktestsTest(unittest.TestCase):
 
     def test_macd_batch_result_is_readable_by_analysis(self):
         data = self.sample_data()
+        with SAMPLE.open(encoding="utf-8") as stream:
+            (data / "empty.csv").write_text(stream.readline(), encoding="utf-8")
+
         output = self.cwd / "reports" / "batch_macd_result.txt"
         completed = self.run_script(
             "03.macd_in_A_market/batch_macd.py", "--data-dir", str(data), "--output", str(output)
         )
-        self.assertIn("1/1", completed.stdout)
+        self.assertIn("1/2", completed.stdout)
+        self.assertIn("empty.csv:", completed.stderr)
         analysis = self.run_script("03.macd_in_A_market/analysis.py", str(output))
         self.assertIn("最高收益的股票： 603186.SH,", analysis.stdout)
 

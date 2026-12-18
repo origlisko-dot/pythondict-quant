@@ -51,6 +51,8 @@ python -m pip install -r requirements.txt
 
 Windows PowerShell 可用 `py -3.12 -m venv .venv` 创建环境，再用 `.\.venv\Scripts\Activate.ps1` 激活。
 
+如果 Linux 系统的 `venv` 缺少 `ensurepip`，请安装发行版提供的 Python 3.12 `venv` 软件包（例如 Ubuntu 的 `python3.12-venv`）。
+
 运行所有单股示例（第 1、2、4、6、7 篇，第 4 篇有两个策略），无需图形界面：
 
 ```sh
@@ -69,7 +71,7 @@ python 05.kdj_macd_in_A_market/batch_kdj_macd.py
 python 08.harami_in_A_market/batch_harami.py --plot-file backtest-output/harami-market.png
 ```
 
-可以用 `--data-dir` 指定含相同字段的少量 CSV，快速试跑批量脚本。`analysis.py` 只应用于可信的回测结果文件。
+可以用 `--data-dir` 指定含相同字段的少量 CSV，快速试跑批量脚本。历史数据不足等文件级错误会列出对应文件，其他股票仍会继续回测。`analysis.py` 只应用于可信的回测结果文件。
 
 运行自动检查：`python -m unittest discover -s tests -v`。
 
