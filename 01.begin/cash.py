@@ -3,10 +3,10 @@
 # 量化投资原来这么简单(1)
 # 2020/04/12
 
-import backtrader as bt
-import os
-import sys
 import datetime
+from pathlib import Path
+
+import backtrader as bt
 
 
 class TestStrategy(bt.Strategy):
@@ -111,7 +111,7 @@ if __name__ == '__main__':
 
     # 加载数据到模型中
     data = bt.feeds.GenericCSVData(
-        dataname='600519.csv',
+        dataname=str(Path(__file__).with_name('600519.csv')),
         fromdate=datetime.datetime(2010, 1, 1),
         todate=datetime.datetime(2020, 4, 12),
         dtformat='%Y%m%d',

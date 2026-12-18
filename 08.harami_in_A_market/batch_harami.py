@@ -1,9 +1,11 @@
 # Python实用宝典
 # 2020/05/16
 # 转载请注明出处
+import argparse
 import datetime
-import os.path
+from pathlib import Path
 import sys
+
 import numpy as np
 import backtrader as bt
 import matplotlib.pyplot as plt
@@ -115,7 +117,7 @@ def run_cerebro(stock_file, result):
 
     # 加载数据到模型中
     data = bt.feeds.GenericCSVData(
-        dataname=stock_file,
+        dataname=str(stock_file),
         fromdate=datetime.datetime(2010, 1, 1),
         todate=datetime.datetime(2020, 5, 10),
         dtformat="%Y%m%d",
@@ -140,36 +142,61 @@ def run_cerebro(stock_file, result):
     cerebro.run()
 
     # 获取股票名字
-    stock_name = stock_file.split("\\")[-1].split(".csv")[0]
+    stock_name = Path(stock_file).stem
 
     # 将最终回报率以百分比的形式返回
     result[stock_name] = cerebro.runstrats[0][0].params.profits
 
 
-files_path = "./thoudsand_stocks/"
-result = {}
+def main():
+    parser = argparse.ArgumentParser(description="批量回测孕线策略")
+    parser.add_argument(
+        "--data-dir", type=Path, default=Path(__file__).with_name("thoudsand_stocks")
+    )
+    parser.add_argument("--plot-file", type=Path, help="将直方图保存到文件，不打开窗口")
+    args = parser.parse_args()
 
-# 遍历所有股票数据
-for stock in os.listdir(files_path):
-    modpath = os.path.dirname(os.path.abspath(sys.argv[0]))
-    datapath = os.path.join(modpath, files_path + stock)
-    print(datapath)
-    try:
-        run_cerebro(datapath, result)
-    except Exception as e:
-        print(e)
+    stocks = sorted(path for path in args.data_dir.glob("*.csv") if path.is_file())
+    if not stocks:
+        parser.error(f"找不到 CSV 文件：{args.data_dir}")
 
-# 计算
-pos = []
-neg = []
-for data in result:
-    res = np.mean(result[data])
-    if res > 0:
-        pos.append(res)
+    result = {}
+    for stock in stocks:
+        print(stock)
+        try:
+            run_cerebro(stock, result)
+        except Exception as exc:
+            print(f"{stock.name}: {exc}", file=sys.stderr)
+
+    if not result:
+        parser.exit(1, "没有成功的回测。\n")
+
+    pos = []
+    non_positive = []
+    for profits in result.values():
+        if not profits:
+            continue
+        average = np.mean(profits)
+        (pos if average > 0 else non_positive).append(average)
+    no_closed_trades = len(result) - len(pos) - len(non_positive)
+    print(f"完成 {len(result)}/{len(stocks)} 只股票的回测")
+    print(
+        f"正收益数量: {len(pos)}, 非正收益数量: {len(non_positive)}, "
+        f"无已平仓交易: {no_closed_trades}"
+    )
+
+    if args.plot_file is not None:
+        plt.switch_backend("Agg")
+        args.plot_file.parent.mkdir(parents=True, exist_ok=True)
+    plt.hist(pos, facecolor="red", edgecolor="black", alpha=0.7)
+    plt.hist(non_positive, facecolor="green", edgecolor="black", alpha=0.7)
+    if args.plot_file is None:
+        plt.show()
     else:
-        neg.append(res)
-print(f"正收益数量: {len(pos)}, 负收益数量:{len(neg)}")
+        plt.savefig(args.plot_file, dpi=150)
+        print(f"直方图已保存至 {args.plot_file}")
+        plt.close()
 
-plt.hist(pos, facecolor="red", edgecolor="black", alpha=0.7)
-plt.hist(neg, facecolor="green", edgecolor="black", alpha=0.7)
-plt.show()
+
+if __name__ == "__main__":
+    main()
