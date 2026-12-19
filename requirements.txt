@@ -1,0 +1,4 @@
+# Offline Backtrader tutorials (chapters 1–8); tested on Python 3.12.
+backtrader==1.9.78.123
+matplotlib==3.11.2
+numpy==2.5.5

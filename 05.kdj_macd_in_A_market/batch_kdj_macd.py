@@ -1,10 +1,11 @@
 # Python实用宝典
 # 2020/05/16
 # 转载请注明出处
+import argparse
 import datetime
-import os.path
+from pathlib import Path
 import sys
-import pickle
+
 import backtrader as bt
 from backtrader.indicators import EMA
 
@@ -84,7 +85,7 @@ def run_cerebro(stock_file, result):
 
     # 加载数据到模型中
     data = bt.feeds.GenericCSVData(
-        dataname=stock_file,
+        dataname=str(stock_file),
         fromdate=datetime.datetime(2010, 1, 1),
         todate=datetime.datetime(2020, 5, 10),
         dtformat="%Y%m%d",
@@ -113,32 +114,38 @@ def run_cerebro(stock_file, result):
     money_left = cerebro.broker.getvalue()
 
     # 获取股票名字
-    stock_name = stock_file.split("\\")[-1].split(".csv")[0]
+    stock_name = Path(stock_file).stem
 
     # 将最终回报率以百分比的形式返回
     result[stock_name] = float(money_left - 10000) / 10000
 
 
-files_path = "./thoudsand_stocks/"
-result = {}
+def main():
+    parser = argparse.ArgumentParser(description="批量回测 KDJ + MACD 策略")
+    parser.add_argument(
+        "--data-dir", type=Path, default=Path(__file__).with_name("thoudsand_stocks")
+    )
+    args = parser.parse_args()
 
-# 遍历所有股票数据
-for stock in os.listdir(files_path):
-    modpath = os.path.dirname(os.path.abspath(sys.argv[0]))
-    datapath = os.path.join(modpath, files_path + stock)
-    print(datapath)
-    try:
-        run_cerebro(datapath, result)
-    except Exception as e:
-        print(e)
+    stocks = sorted(path for path in args.data_dir.glob("*.csv") if path.is_file())
+    if not stocks:
+        parser.error(f"找不到 CSV 文件：{args.data_dir}")
 
-# 计算
-pos = []
-neg = []
-for data in result:
-    res = result[data]
-    if res > 0:
-        pos.append(res)
-    else:
-        neg.append(res)
-print(f"正收益数量: {len(pos)}, 负收益数量:{len(neg)}")
+    result = {}
+    for stock in stocks:
+        print(stock)
+        try:
+            run_cerebro(stock, result)
+        except Exception as exc:
+            print(f"{stock.name}: {exc}", file=sys.stderr)
+
+    if not result:
+        parser.exit(1, "没有成功的回测。\n")
+
+    positive = sum(value > 0 for value in result.values())
+    print(f"完成 {len(result)}/{len(stocks)} 只股票的回测")
+    print(f"正收益数量: {positive}, 非正收益数量: {len(result) - positive}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,10 +1,12 @@
 # Python实用宝典
 # 2020/04/25
 # 转载请注明出处
+import argparse
 import datetime
-import os.path
-import sys
+from pathlib import Path
 import pickle
+import sys
+
 import backtrader as bt
 from backtrader.indicators import EMA
 
@@ -100,7 +102,7 @@ def run_cerebro(stock_file, result):
 
     # 加载数据到模型中
     data = bt.feeds.GenericCSVData(
-        dataname=stock_file,
+        dataname=str(stock_file),
         fromdate=datetime.datetime(2010, 1, 1),
         todate=datetime.datetime(2020, 4, 25),
         dtformat='%Y%m%d',
@@ -128,26 +130,44 @@ def run_cerebro(stock_file, result):
     money_left = cerebro.broker.getvalue()
 
     # 获取股票名字
-    stock_name = stock_file.split('\\')[-1].split('.csv')[0]
+    stock_name = Path(stock_file).stem
 
     # 将最终回报率以百分比的形式返回
     result[stock_name] = float(money_left - 10000) / 10000
 
 
-files_path = 'stocks\\'
-result = {}
+def main():
+    parser = argparse.ArgumentParser(description="批量回测 MACD 策略")
+    parser.add_argument(
+        "--data-dir", type=Path, default=Path(__file__).with_name("stocks"),
+        help="股票 CSV 文件所在的目录",
+    )
+    parser.add_argument(
+        "--output", type=Path, default=Path("batch_macd_result.txt"),
+        help="保存回测结果的文件",
+    )
+    args = parser.parse_args()
 
-# 遍历所有股票数据
-for stock in os.listdir(files_path):
-    modpath = os.path.dirname(os.path.abspath(sys.argv[0]))
-    datapath = os.path.join(modpath, files_path + stock)
-    print(datapath)
-    try:
-        run_cerebro(datapath, result)
-    except Exception as e:
-        print(e)
+    stocks = sorted(path for path in args.data_dir.glob("*.csv") if path.is_file())
+    if not stocks:
+        parser.error(f"找不到 CSV 文件：{args.data_dir}")
+
+    result = {}
+    for stock in stocks:
+        print(stock)
+        try:
+            run_cerebro(stock, result)
+        except Exception as exc:
+            print(f"{stock.name}: {exc}", file=sys.stderr)
+
+    if not result:
+        parser.exit(1, "没有成功的回测。\n")
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("wb") as stream:
+        pickle.dump(result, stream)
+    print(f"完成 {len(result)}/{len(stocks)} 只股票的回测，结果已保存至 {args.output}")
 
 
-f = open('./batch_macd_result.txt', 'wb')
-pickle.dump(result, f)
-f.close()
+if __name__ == "__main__":
+    main()

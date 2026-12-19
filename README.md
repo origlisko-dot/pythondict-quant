@@ -40,8 +40,39 @@
 
 Python实用宝典：[pythondict.com](https://pythondict.com)，欢迎关注Python实用宝典公众号阅读最新的文章。
 
-## 问题反馈
-1.如遇到`ImportError: cannot import name 'warnings'`错误，请安装matplotlib-3.2.2
+## 本地运行：第 1–8 篇
+这些示例使用仓库自带的 CSV，无需数据库、行情接口或 API 密钥。在仓库根目录用 Python 3.12 创建环境：
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
-pip install matplotlib==3.2.2
+
+Windows PowerShell 可用 `py -3.12 -m venv .venv` 创建环境，再用 `.\.venv\Scripts\Activate.ps1` 激活。
+
+如果 Linux 系统的 `venv` 缺少 `ensurepip`，请安装发行版提供的 Python 3.12 `venv` 软件包（例如 Ubuntu 的 `python3.12-venv`）。
+
+运行所有单股示例（第 1、2、4、6、7 篇，第 4 篇有两个策略），无需图形界面：
+
+```sh
+python run_backtests.py --plot-dir backtest-output
+python run_backtests.py macd --plot-dir backtest-output  # 只运行 MACD 示例
 ```
+
+第 1 篇只打印回测结果；其余示例的图表保存为 PNG。不需要保存图表时可省略 `--plot-dir`。如需交互窗口，仍可在有图形界面和 Matplotlib 图形后端的环境中直接运行各篇脚本。
+
+第 3、5、8 篇对各自目录下约 1,000 份 CSV 做批量回测：
+
+```sh
+python 03.macd_in_A_market/batch_macd.py --output backtest-output/batch_macd_result.txt
+python 03.macd_in_A_market/analysis.py backtest-output/batch_macd_result.txt
+python 05.kdj_macd_in_A_market/batch_kdj_macd.py
+python 08.harami_in_A_market/batch_harami.py --plot-file backtest-output/harami-market.png
+```
+
+可以用 `--data-dir` 指定含相同字段的少量 CSV，快速试跑批量脚本。历史数据不足等文件级错误会列出对应文件，其他股票仍会继续回测。`analysis.py` 只应用于可信的回测结果文件。
+
+运行自动检查：`python -m unittest discover -s tests -v`。
+
+第 9 篇依赖 MySQL，第 11 篇使用实时行情和监控服务，第 13 篇需要 Tushare 凭据。第 15 篇的强化学习示例使用独立的[旧版 Python 环境](15.rl_learning/README.md)，不包含在上述安装步骤中。
