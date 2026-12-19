@@ -26,6 +26,7 @@ from compare_ml import (
 class ModelComparisonTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch.dict(os.environ, {"LOKY_MAX_CPU_COUNT": "2"}))
         cls.symbol, cls.bars = load_bars(DEFAULT_CSV)
         cls.train, cls.test = cls.bars.iloc[:216], cls.bars.iloc[216:]
         cls.start = cls.test.index[0].date()
@@ -34,7 +35,7 @@ class ModelComparisonTest(unittest.TestCase):
     def test_no_holdout_bars_are_passed_to_training(self):
         with (
             patch.object(
-                TechnicalBaseline, "fit", autospec=True, side_effect=TechnicalBaseline.fit
+                TechnicalBaseline, "fit", autospec=True, return_value=self.model
             ) as fit,
             patch.object(sys, "argv", ["compare_ml.py", "--test-from", self.start.isoformat()]),
             redirect_stdout(StringIO()),

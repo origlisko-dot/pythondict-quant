@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass
 from datetime import date
+import os
 from pathlib import Path
 
 import backtrader as bt
@@ -69,8 +70,7 @@ def fit_baseline(training, symbol):
         "labeling": {"take_profit_atr": 2.0, "stop_loss_atr": 1.0, "atr_window": ATR_WINDOW},
         "train": {"val_fraction": 0.0},
         "baseline": {"n_estimators": 80, "learning_rate": 0.05, "num_leaves": 15, "max_depth": -1},
-    })
-    model.fit({symbol: training})
+    }).fit({symbol: training})
     if tuple(model.model.classes_) != (0, 1, 2):
         raise ValueError("Training needs examples of bearish, flat and bullish labels.")
     return model
@@ -180,6 +180,8 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.min_probability <= 1:
         parser.error("--min-probability must be between 0 and 1.")
+    # The upstream LightGBM wrapper chooses its job count via joblib.
+    os.environ.setdefault("LOKY_MAX_CPU_COUNT", "2")
 
     try:
         symbol, bars = load_bars(args.csv)
