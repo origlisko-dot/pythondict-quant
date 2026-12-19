@@ -1,0 +1,5 @@
+-r ../requirements.txt
+pandas==3.1.2
+lightgbm==4.7.0
+scikit-learn==1.10.0
+trading-ml @ git+https://github.com/origlisko-dot/Py-ML-Model.git@4d957995964f06a3d6d0b0b5b8cef4fdd915e801

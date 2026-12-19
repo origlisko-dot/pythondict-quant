@@ -76,3 +76,17 @@ python 08.harami_in_A_market/batch_harami.py --plot-file backtest-output/harami-
 运行自动检查：`python -m unittest discover -s tests -v`。
 
 第 9 篇依赖 MySQL，第 11 篇使用实时行情和监控服务，第 13 篇需要 Tushare 凭据。第 15 篇的强化学习示例使用独立的[旧版 Python 环境](15.rl_learning/README.md)，不包含在上述安装步骤中。
+
+### 可选实验：Py-ML-Model 与 MACD 对照
+从仓库根目录运行。此实验安装 [Py-ML-Model](https://github.com/origlisko-dot/Py-ML-Model) 的固定版本，复用其 LightGBM 技术模型；基础教程不需要这些依赖。
+
+```sh
+python -m pip install -r 02.easy_macd_strategy/requirements-ml.txt
+python 02.easy_macd_strategy/compare_ml.py --plot-file backtest-output/py-ml-vs-macd.png
+```
+
+默认用自带 CSV 的前 70% 交易日训练，只在余下交易日比较两个策略。两者都用 Backtrader 模拟：相同初始资金（10,000）、每次最多买入 100 股、单边佣金 0.5%，当天收盘作出决策，下个交易日开盘成交。ML 看多时买入、看空时平仓，方向中性或置信度不足时维持仓位。输出期末资产、收益率、最大回撤及已平仓次数，也可保存两条资金曲线。安装后不需要联网、行情密钥或券商账户。
+
+用 `--csv` 提供自己的单只股票日线（`ts_code,trade_date,open,high,low,close,vol`，日期为 `YYYYMMDD`），用 `--test-from YYYY-MM-DD` 指定测试起点。训练用的数据必须早于该日期。该结果只是一个历史区间的对照，不代表未来收益。
+
+自动检查：`python -m unittest discover -s 02.easy_macd_strategy -p test_compare_ml.py -v`。
