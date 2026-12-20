@@ -38,6 +38,8 @@ def load_bars(path):
     missing = required.difference(raw.columns)
     if missing:
         raise ValueError(f"Missing CSV fields: {', '.join(sorted(missing))}")
+    if raw.empty:
+        raise ValueError("The CSV has no trading bars.")
 
     symbols = raw["ts_code"].str.strip()
     if symbols.isna().any() or symbols.eq("").any() or symbols.nunique() != 1:

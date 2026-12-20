@@ -146,11 +146,12 @@ class BenchmarkCLITest(unittest.TestCase):
 
     def test_all_invalid_inputs_keep_previous_report(self):
         source = self.inputs / "broken.csv"
-        source.write_text("no_bars\n", encoding="utf-8")
+        source.write_text("ts_code,trade_date,open,high,low,close,vol\n", encoding="utf-8")
         self.report.parent.mkdir()
         self.report.write_text("existing report", encoding="utf-8")
         completed = self.run_benchmark("--csv", str(source), "--test-from", "2020-01-02", status=1)
 
+        self.assertIn("The CSV has no trading bars", completed.stderr)
         self.assertIn("No tickers could be evaluated", completed.stderr)
         self.assertEqual(self.report.read_text(encoding="utf-8"), "existing report")
 
