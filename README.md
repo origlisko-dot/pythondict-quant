@@ -89,4 +89,25 @@ python 02.easy_macd_strategy/compare_ml.py --plot-file backtest-output/py-ml-vs-
 
 用 `--csv` 提供自己的单只股票日线（`ts_code,trade_date,open,high,low,close,vol`，日期为 `YYYYMMDD`），用 `--test-from YYYY-MM-DD` 指定测试起点。训练用的数据必须早于该日期。该结果只是一个历史区间的对照，不代表未来收益。
 
-自动检查：`python -m unittest discover -s 02.easy_macd_strategy -p test_compare_ml.py -v`。
+### 多股票滚动回测
+使用同一套依赖。默认对仓库内 5 只股票运行 2020-01-02 至 2020-04-10 的样本外回测，对比 MACD、Py-ML-Model，以及按相同股数买入并持有的基准。
+
+```sh
+python 02.easy_macd_strategy/benchmark_ml.py --report backtest-output/ml-benchmark.csv
+```
+
+每只股票单独训练；每经过 21 个交易日，用当时已经结束的交易日重新训练，再预测下一段窗口。持仓不会在窗口间重置。三个策略使用相同本金、股数、佣金和滑点；买入持有策略在评估第一天收盘提交订单，其余策略在有信号时提交订单，均在下一交易日开盘尝试成交。期末未平仓股票按最后收盘价计入资产。
+
+可重复传入 `--csv`，也可用 `--data-dir` 扫描一个目录中的 CSV。自定义数据需要 `--test-from`（包含当天）；`--test-until` 可指定结束日期（不含当天）。例如：
+
+```sh
+python 02.easy_macd_strategy/benchmark_ml.py \
+  --csv 02.easy_macd_strategy/603186.csv --csv 04.kdj_with_macd/002859.csv \
+  --test-from 2020-01-02 --test-until 2020-04-11 --retrain-every 15 \
+  --cash 10000 --shares 100 --commission-bps 50 --slippage-bps 5 \
+  --report backtest-output/custom-benchmark.csv
+```
+
+终端汇总各股票的收益及中位数（不是一个组合的收益）。CSV 还包含最大回撤、成交和拒单次数、每只股票实际测试日期，以及输入被跳过的原因。遇到无效输入时其他股票照常运行；如果所有输入均失败，不覆盖已有报告。报告请保存在输入目录之外。
+
+自动检查：`python -m unittest discover -s 02.easy_macd_strategy -p 'test_*.py' -v`。

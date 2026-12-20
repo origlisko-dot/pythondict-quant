@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import dataclass
 from datetime import date
+from math import isfinite
 import os
 from pathlib import Path
 
@@ -124,10 +125,35 @@ class Equity(bt.Analyzer):
             self.rets[day] = self.strategy.broker.getvalue()
 
 
+class ExecutionStats(bt.Analyzer):
+    def notify_order(self, order):
+        if order.status == order.Completed:
+            self.rets["filled"] = self.rets.get("filled", 0) + 1
+        elif order.status in (order.Margin, order.Rejected):
+            self.rets["rejected"] = self.rets.get("rejected", 0) + 1
+
+
+@dataclass(frozen=True)
+class BrokerSettings:
+    cash: float = CASH
+    stake: int = STAKE
+    commission: float = COMMISSION
+    slippage: float = 0.0
+
+    def __post_init__(self):
+        if not isfinite(self.cash) or self.cash <= 0 or self.stake <= 0:
+            raise ValueError("Cash and share count must be positive.")
+        if not 0 <= self.commission < 1 or not 0 <= self.slippage < 1:
+            raise ValueError("Commission and slippage must be at least 0 and below 10,000 bps.")
+
+
 @dataclass
 class Result:
     equity: pd.Series
     closed_trades: int
+    initial_cash: float = CASH
+    filled_orders: int = 0
+    rejected_orders: int = 0
 
     @property
     def end_value(self):
@@ -135,28 +161,34 @@ class Result:
 
     @property
     def return_pct(self):
-        return 100 * (self.end_value / CASH - 1)
+        return 100 * (self.end_value / self.initial_cash - 1)
 
     @property
     def max_drawdown_pct(self):
-        return 100 * (1 - self.equity / self.equity.cummax()).max()
+        peaks = self.equity.cummax().clip(lower=self.initial_cash)
+        return 100 * (1 - self.equity / peaks).max()
 
 
-def backtest(bars, evaluation_start, strategy, **params):
+def backtest(bars, evaluation_start, strategy, *, broker_settings=BrokerSettings(), **params):
     cerebro = bt.Cerebro(stdstats=False)
     # Backtrader uses the session date rather than the model's availability timestamp.
     feed = bars.tz_localize(None)
     cerebro.adddata(bt.feeds.PandasData(dataname=feed))
     cerebro.addstrategy(strategy, **params)
-    cerebro.broker.setcash(CASH)
-    cerebro.broker.setcommission(commission=COMMISSION)
-    cerebro.addsizer(bt.sizers.FixedSize, stake=STAKE)
+    cerebro.broker.setcash(broker_settings.cash)
+    cerebro.broker.setcommission(commission=broker_settings.commission)
+    cerebro.broker.set_slippage_perc(broker_settings.slippage, slip_open=True)
+    cerebro.addsizer(bt.sizers.FixedSize, stake=broker_settings.stake)
     cerebro.addanalyzer(Equity, test_from=evaluation_start, _name="equity")
     cerebro.addanalyzer(bt.analyzers.TradeAnalyzer, _name="trades")
+    cerebro.addanalyzer(ExecutionStats, _name="execution")
     [result] = cerebro.run(runonce=False)
     equity = pd.Series(result.analyzers.equity.get_analysis(), dtype=float)
     closed = result.analyzers.trades.get_analysis().get("total", {}).get("closed", 0)
-    return Result(equity, closed)
+    orders = result.analyzers.execution.get_analysis()
+    return Result(
+        equity, closed, broker_settings.cash, orders.get("filled", 0), orders.get("rejected", 0)
+    )
 
 
 def save_plot(path, symbol, results):
